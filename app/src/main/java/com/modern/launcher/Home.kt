@@ -24,6 +24,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -52,12 +54,21 @@ fun HomeScreen(vm: LauncherViewModel) {
             .navigationBarsPadding()
             .padding(horizontal = 20.dp)
     ) {
-        Spacer(Modifier.height(16.dp))
+        Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
+            Spacer(Modifier.weight(1f))
+            IconButton(onClick = { vm.settingsOpen = true }) {
+                Icon(
+                    Icons.Outlined.Settings,
+                    contentDescription = "الإعدادات",
+                    tint = MaterialTheme.colorScheme.onBackground
+                )
+            }
+        }
         ClockBlock()
         Spacer(Modifier.height(28.dp))
 
         LazyVerticalGrid(
-            columns = GridCells.Fixed(4),
+            columns = GridCells.Fixed(vm.columns),
             modifier = Modifier.weight(1f),
             userScrollEnabled = false,
             verticalArrangement = Arrangement.spacedBy(14.dp)

@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 
 class MainActivity : AppCompatActivity() {
 
@@ -37,7 +38,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            LauncherTheme {
+            LauncherTheme(vm.themeMode, vm.accent) {
                 // The interface is Arabic, so it is always right-to-left.
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                     LauncherRoot(vm)
@@ -55,6 +56,14 @@ class MainActivity : AppCompatActivity() {
 
 @Composable
 fun LauncherRoot(vm: LauncherViewModel) {
+    val style = IconStyle(shapeFor(vm.iconShape), vm.iconSize.dp, vm.showLabels)
+    CompositionLocalProvider(LocalIconStyle provides style) {
+        LauncherContent(vm)
+    }
+}
+
+@Composable
+private fun LauncherContent(vm: LauncherViewModel) {
     val cs = MaterialTheme.colorScheme
     var drag by remember { mutableFloatStateOf(0f) }
 
@@ -62,6 +71,8 @@ fun LauncherRoot(vm: LauncherViewModel) {
     BackHandler(enabled = true) { }
     BackHandler(enabled = vm.drawerOpen) { vm.drawerOpen = false }
     BackHandler(enabled = vm.openFolderId != null) { vm.openFolderId = null }
+    BackHandler(enabled = vm.settingsOpen) { vm.settingsOpen = false }
+    BackHandler(enabled = vm.lockPageOpen) { vm.lockPageOpen = false }
     BackHandler(enabled = vm.hiddenOpen) { vm.hiddenOpen = false }
 
     Box(
@@ -92,6 +103,14 @@ fun LauncherRoot(vm: LauncherViewModel) {
             exit = slideOutVertically { it } + fadeOut()
         ) {
             DrawerScreen(vm)
+        }
+
+        AnimatedVisibility(visible = vm.settingsOpen, enter = fadeIn(), exit = fadeOut()) {
+            SettingsScreen(vm)
+        }
+
+        AnimatedVisibility(visible = vm.lockPageOpen, enter = fadeIn(), exit = fadeOut()) {
+            LockAppsScreen(vm)
         }
 
         AnimatedVisibility(

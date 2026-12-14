@@ -7,6 +7,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.drawable.AdaptiveIconDrawable
+import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.provider.MediaStore
 import android.provider.Telephony
@@ -42,7 +46,17 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     var hideFromSearch by mutableStateOf(prefs.hideFromSearch); private set
     var secretSearch by mutableStateOf(prefs.secretSearch); private set
 
+    // ---- look & feel ------------------------------------------------------
+    var themeMode by mutableStateOf(prefs.themeMode); private set
+    var accent by mutableStateOf(prefs.accent); private set
+    var iconShape by mutableStateOf(prefs.iconShape); private set
+    var iconSize by mutableStateOf(prefs.iconSize); private set
+    var showLabels by mutableStateOf(prefs.showLabels); private set
+    var columns by mutableStateOf(prefs.columns); private set
+
     // ---- UI state ---------------------------------------------------------
+    var settingsOpen by mutableStateOf(false)
+    var lockPageOpen by mutableStateOf(false)
     var drawerOpen by mutableStateOf(false)
     var hiddenOpen by mutableStateOf(false)
     var openFolderId by mutableStateOf<String?>(null)
@@ -107,7 +121,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                         pkg = ri.activityInfo.packageName,
                         label = ri.loadLabel(pm).toString(),
                         component = ComponentName(ri.activityInfo.packageName, ri.activityInfo.name),
-                        icon = ri.loadIcon(pm).toBitmap(144, 144).asImageBitmap()
+                        icon = renderIcon(ri.loadIcon(pm)).asImageBitmap()
                     )
                 }
                 .distinctBy { it.pkg }
@@ -123,6 +137,27 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 prefs.saveHome(home)
             }
         }
+    }
+
+    /**
+     * Adaptive icons are drawn without the phone's mask (background + foreground,
+     * cropped to the visible 72/108 area) so our own icon shape can be applied.
+     */
+    private fun renderIcon(d: Drawable): Bitmap {
+        if (d is AdaptiveIconDrawable) {
+            val full = Bitmap.createBitmap(216, 216, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(full)
+            d.background?.let {
+                it.setBounds(0, 0, 216, 216)
+                it.draw(canvas)
+            }
+            d.foreground?.let {
+                it.setBounds(0, 0, 216, 216)
+                it.draw(canvas)
+            }
+            return Bitmap.createBitmap(full, 36, 36, 144, 144)
+        }
+        return d.toBitmap(144, 144)
     }
 
     @Suppress("DEPRECATION")
@@ -255,11 +290,20 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun goHome() {
+        settingsOpen = false
+        lockPageOpen = false
         drawerOpen = false
         hiddenOpen = false
         openFolderId = null
         folderTarget = null
     }
+
+    fun updateThemeMode(v: Int) { themeMode = v; prefs.themeMode = v }
+    fun updateAccent(v: Int) { accent = v; prefs.accent = v }
+    fun updateIconShape(v: Int) { iconShape = v; prefs.iconShape = v }
+    fun updateIconSize(v: Int) { iconSize = v; prefs.iconSize = v }
+    fun updateShowLabels(v: Boolean) { showLabels = v; prefs.showLabels = v }
+    fun updateColumns(v: Int) { columns = v; prefs.columns = v }
 
     fun updateRequireAuth(v: Boolean) {
         requireAuthForHidden = v

@@ -19,6 +19,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.IconButton
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -70,6 +74,7 @@ fun DrawerScreen(vm: LauncherViewModel) {
                 .padding(horizontal = 20.dp)
         ) {
             Spacer(Modifier.height(16.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
             TextField(
                 value = query,
                 onValueChange = { query = it },
@@ -84,8 +89,12 @@ fun DrawerScreen(vm: LauncherViewModel) {
                     focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh
                 ),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.weight(1f)
             )
+            IconButton(onClick = { vm.settingsOpen = true }) {
+                Icon(Icons.Outlined.Settings, contentDescription = "الإعدادات")
+            }
+            }
             Spacer(Modifier.height(16.dp))
             Text(
                 "كل التطبيقات",
@@ -94,7 +103,7 @@ fun DrawerScreen(vm: LauncherViewModel) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             LazyVerticalGrid(
-                columns = GridCells.Fixed(4),
+                columns = GridCells.Fixed(vm.columns),
                 modifier = Modifier.weight(1f),
                 contentPadding = PaddingValues(vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)

@@ -46,7 +46,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -68,14 +67,15 @@ fun LockBadge(modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun AppIconView(app: AppItem, locked: Boolean, size: Dp = 56.dp) {
-    Box(Modifier.size(size)) {
+fun AppIconView(app: AppItem, locked: Boolean) {
+    val style = LocalIconStyle.current
+    Box(Modifier.size(style.size)) {
         Image(
             bitmap = app.icon,
             contentDescription = null,
             modifier = Modifier
                 .fillMaxSize()
-                .clip(RoundedCornerShape(size * 0.33f))
+                .clip(style.shape)
         )
         if (locked) {
             LockBadge(
@@ -112,7 +112,7 @@ fun AppCell(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             AppIconView(app, app.pkg in vm.locked)
-            if (showLabel) {
+            if (showLabel && LocalIconStyle.current.labels) {
                 Text(
                     app.label,
                     maxLines = 1,
@@ -207,6 +207,8 @@ fun AppCell(
 @Composable
 fun FolderCell(entry: HomeEntry.Folder, vm: LauncherViewModel) {
     var menu by remember { mutableStateOf(false) }
+    val style = LocalIconStyle.current
+    val mini = (style.size - 18.dp) / 2
 
     Box {
         Column(
@@ -221,9 +223,9 @@ fun FolderCell(entry: HomeEntry.Folder, vm: LauncherViewModel) {
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Surface(
-                shape = RoundedCornerShape(20.dp),
+                shape = style.shape,
                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
-                modifier = Modifier.size(56.dp)
+                modifier = Modifier.size(style.size)
             ) {
                 Column(
                     Modifier.padding(7.dp),
@@ -236,7 +238,7 @@ fun FolderCell(entry: HomeEntry.Folder, vm: LauncherViewModel) {
                                     bitmap = a.icon,
                                     contentDescription = null,
                                     modifier = Modifier
-                                        .size(19.dp)
+                                        .size(mini)
                                         .clip(RoundedCornerShape(6.dp))
                                 )
                             }

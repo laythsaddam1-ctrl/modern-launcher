@@ -61,4 +61,28 @@ class Prefs(context: Context) {
     var secretSearch: Boolean
         get() = sp.getBoolean("secretSearch", false)
         set(value) { sp.edit().putBoolean("secretSearch", value).apply() }
+
+    var themeMode: Int
+        get() = sp.getInt("themeMode", 0)
+        set(value) { sp.edit().putInt("themeMode", value).apply() }
+
+    var accent: Int
+        get() = sp.getInt("accent", 0)
+        set(value) { sp.edit().putInt("accent", value).apply() }
+
+    var iconShape: Int
+        get() = sp.getInt("iconShape", 1)
+        set(value) { sp.edit().putInt("iconShape", value).apply() }
+
+    var iconSize: Int
+        get() = sp.getInt("iconSize", 56)
+        set(value) { sp.edit().putInt("iconSize", value).apply() }
+
+    var showLabels: Boolean
+        get() = sp.getBoolean("showLabels", true)
+        set(value) { sp.edit().putBoolean("showLabels", value).apply() }
+
+    var columns: Int
+        get() = sp.getInt("columns", 4)
+        set(value) { sp.edit().putInt("columns", value).apply() }
 }
