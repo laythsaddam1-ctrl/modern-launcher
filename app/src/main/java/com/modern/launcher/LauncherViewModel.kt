@@ -156,13 +156,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun toggleLock(activity: AppCompatActivity, app: AppItem) {
         if (app.pkg in locked) {
             // Removing a lock needs authentication too.
-            authenticate(activity, "إلغاء قفل ${app.label}") { setLocked(locked - app.pkg) }
+            authenticate(activity, "إلغاء قفل ${app.label}") { updateLocked(locked - app.pkg) }
         } else {
-            setLocked(locked + app.pkg)
+            updateLocked(locked + app.pkg)
         }
     }
 
-    private fun setLocked(value: Set<String>) {
+    private fun updateLocked(value: Set<String>) {
         locked = value
         prefs.locked = value
     }
@@ -261,17 +261,17 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         folderTarget = null
     }
 
-    fun setRequireAuthForHidden(v: Boolean) {
+    fun updateRequireAuth(v: Boolean) {
         requireAuthForHidden = v
         prefs.requireAuthForHidden = v
     }
 
-    fun setHideFromSearch(v: Boolean) {
+    fun updateHideFromSearch(v: Boolean) {
         hideFromSearch = v
         prefs.hideFromSearch = v
     }
 
-    fun setSecretSearch(v: Boolean) {
+    fun updateSecretSearch(v: Boolean) {
         secretSearch = v
         prefs.secretSearch = v
     }

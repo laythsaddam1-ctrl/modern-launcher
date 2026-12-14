@@ -147,13 +147,13 @@ fun HiddenScreen(vm: LauncherViewModel) {
                 item {
                     Spacer(Modifier.height(8.dp))
                     SettingRow("طلب البصمة لفتح هذه الصفحة", vm.requireAuthForHidden) {
-                        vm.setRequireAuthForHidden(it)
+                        vm.updateRequireAuth(it)
                     }
                     SettingRow("إخفاء التطبيقات من البحث", vm.hideFromSearch) {
-                        vm.setHideFromSearch(it)
+                        vm.updateHideFromSearch(it)
                     }
                     SettingRow("فتحها بكتابة @@ في البحث", vm.secretSearch) {
-                        vm.setSecretSearch(it)
+                        vm.updateSecretSearch(it)
                     }
                 }
             }
