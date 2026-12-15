@@ -29,6 +29,9 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb logcat -c
 adb shell am start -W -n $ACT
 sleep 12; alive start; shot 1-home
+for i in 1 2 3 4 5 6; do
+  adb shell am force-stop $PKG; adb shell am start -W -n $ACT >/dev/null; sleep 5; alive "restart-$i"
+done
 
 adb shell cmd package set-home-activity $ACT
 adb shell input keyevent KEYCODE_HOME
@@ -49,3 +52,5 @@ echo "===== CRASH LOG ====="
 adb logcat -d -b crash | tail -120
 adb logcat -d | grep -E "ANR in|Force finishing|has died" | grep -i launcher | tail -20
 echo "===== END CRASH LOG ====="
+if adb logcat -d -b crash | grep -q "$PKG"; then echo "RESULT final: CRASHED"; exit 1; fi
+echo "RESULT final: NO CRASH"

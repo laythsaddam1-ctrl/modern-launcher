@@ -42,11 +42,13 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Create the ViewModel (and its state) before the first composition.
+        val model = vm
         setContent {
-            LauncherTheme(vm.themeMode, vm.accent) {
+            LauncherTheme(model.themeMode, model.accent) {
                 // The interface is Arabic, so it is always right-to-left.
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                    LauncherRoot(vm)
+                    LauncherRoot(model)
                 }
             }
         }

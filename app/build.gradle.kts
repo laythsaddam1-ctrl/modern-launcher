@@ -15,6 +15,13 @@ android {
         versionName = "2.0"
     }
 
+    signingConfigs {
+        getByName("debug") {
+            val key = rootProject.file("signing.keystore")
+            if (key.exists()) storeFile = key
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false

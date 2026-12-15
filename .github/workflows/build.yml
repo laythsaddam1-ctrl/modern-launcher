@@ -22,6 +22,18 @@ jobs:
         with:
           gradle-version: 8.7
 
+      # The key lives in the Actions cache, never in the repository.
+      - uses: actions/cache@v4
+        with:
+          path: signing.keystore
+          key: signing-key-v1
+
+      - name: Create the signing key once
+        run: |
+          test -f signing.keystore || keytool -genkeypair -keystore signing.keystore \
+            -storepass android -keypass android -alias androiddebugkey \
+            -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Launcher"
+
       - name: Build debug APK
         run: gradle :app:assembleDebug --no-daemon --stacktrace
 

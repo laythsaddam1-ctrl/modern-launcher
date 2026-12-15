@@ -24,7 +24,9 @@ import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.Collator
 import java.util.Locale
 
@@ -111,6 +113,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    private var loading: Job? = null
+
     init {
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_PACKAGE_ADDED)
@@ -128,30 +132,35 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     @Suppress("DEPRECATION")
     fun reload() {
-        viewModelScope.launch(Dispatchers.IO) {
-            val pm = ctx.packageManager
-            val query = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-            val collator = Collator.getInstance(Locale("ar"))
-            val packName = iconPack
-            val pack = if (packName.isEmpty()) null else IconPack.load(ctx, packName)
-            val packs = installedIconPacks(ctx)
-            val list = pm.queryIntentActivities(query, 0)
-                .filter { it.activityInfo.packageName != ctx.packageName }
-                .map { ri ->
-                    val component = ComponentName(ri.activityInfo.packageName, ri.activityInfo.name)
-                    val custom = pack?.icon(component)
-                    AppItem(
-                        pkg = ri.activityInfo.packageName,
-                        label = ri.loadLabel(pm).toString(),
-                        component = component,
-                        icon = (custom?.toBitmap(192, 192) ?: renderIcon(ri.loadIcon(pm))).asImageBitmap(),
-                        packed = custom != null
-                    )
-                }
-                .distinctBy { it.pkg }
-                .sortedWith(Comparator { a, b -> collator.compare(a.label, b.label) })
+        // Compose state is only touched on the main thread; the slow work runs on IO.
+        val packName = prefs.iconPack
+        loading?.cancel()
+        loading = viewModelScope.launch {
+            val (list, packs, dock) = withContext(Dispatchers.IO) {
+                val pm = ctx.packageManager
+                val query = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                val collator = Collator.getInstance(Locale("ar"))
+                val pack = if (packName.isEmpty()) null else IconPack.load(ctx, packName)
+                val packs = installedIconPacks(ctx)
+                val list = pm.queryIntentActivities(query, 0)
+                    .filter { it.activityInfo.packageName != ctx.packageName }
+                    .map { ri ->
+                        val component = ComponentName(ri.activityInfo.packageName, ri.activityInfo.name)
+                        val custom = pack?.icon(component)
+                        AppItem(
+                            pkg = ri.activityInfo.packageName,
+                            label = ri.loadLabel(pm).toString(),
+                            component = component,
+                            icon = (custom?.toBitmap(192, 192) ?: renderIcon(ri.loadIcon(pm))).asImageBitmap(),
+                            packed = custom != null
+                        )
+                    }
+                    .distinctBy { it.pkg }
+                    .sortedWith(Comparator { a, b -> collator.compare(a.label, b.label) })
 
-            val dock = resolveDock(pm).filter { p -> list.any { it.pkg == p } }
+                val dock = resolveDock(pm).filter { p -> list.any { it.pkg == p } }
+                Triple(list, packs, dock)
+            }
 
             apps = list
             iconPacks = packs
