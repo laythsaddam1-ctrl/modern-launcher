@@ -5,7 +5,7 @@ ACT=$PKG/com.modern.launcher.MainActivity
 
 shot() {
   adb exec-out screencap -p > "/tmp/$1.png"
-  convert "/tmp/$1.png" -resize 360x -quality 55 "/tmp/$1.jpg"
+  python3 -c "import sys; from PIL import Image; im=Image.open(sys.argv[1]).convert('RGB'); im.thumbnail((360, 900)); im.save(sys.argv[2], quality=60)" "/tmp/$1.png" "/tmp/$1.jpg"
   echo "@@IMG $1@@"; base64 -w 200 "/tmp/$1.jpg"; echo "@@END@@"
 }
 alive() { if adb shell pidof $PKG >/dev/null; then echo "RESULT $1: ALIVE"; else echo "RESULT $1: DEAD"; fi; }
