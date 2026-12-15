@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Installs the APK on an emulator, walks through the main screens and prints any crash.
+PKG=com.modern.launcher.glass
+ACT=$PKG/com.modern.launcher.MainActivity
+
+shot() {
+  adb exec-out screencap -p > "/tmp/$1.png"
+  convert "/tmp/$1.png" -resize 360x -quality 55 "/tmp/$1.jpg"
+  echo "@@IMG $1@@"; base64 -w 200 "/tmp/$1.jpg"; echo "@@END@@"
+}
+alive() { if adb shell pidof $PKG >/dev/null; then echo "RESULT $1: ALIVE"; else echo "RESULT $1: DEAD"; fi; }
+tap_desc() {
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null
+  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null
+  xy=$(python3 -I - "$1" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+for n in ET.parse('/tmp/ui.xml').iter('node'):
+    if sys.argv[1] in (n.get('content-desc'), n.get('text')):
+        a, b, c, d = map(int, re.findall(r'\d+', n.get('bounds')))
+        print((a + c) // 2, (b + d) // 2)
+        break
+PY
+)
+  if [ -n "$xy" ]; then adb shell input tap $xy; else echo "NOT FOUND: $1"; fi
+  sleep 3
+}
+
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb logcat -c
+adb shell am start -W -n $ACT
+sleep 12; alive start; shot 1-home
+
+adb shell cmd package set-home-activity $ACT
+adb shell input keyevent KEYCODE_HOME
+sleep 5; alive as-home
+
+adb shell input swipe 540 1700 540 500 200; sleep 4; alive drawer; shot 2-drawer
+adb shell input swipe 200 1200 900 1200 300; sleep 2; alive page
+adb shell input keyevent KEYCODE_BACK; sleep 2
+
+tap_desc "الإعدادات"; alive settings; shot 3-settings
+adb shell input swipe 540 1900 540 400 300; sleep 2; alive settings-scroll
+adb shell input keyevent KEYCODE_BACK; sleep 2
+
+tap_desc "ترتيب وبعثرة"; tap_desc "قلب"; alive arrange; shot 4-heart
+tap_desc "تم ✓"; alive done
+
+echo "===== CRASH LOG ====="
+adb logcat -d -b crash | tail -120
+adb logcat -d | grep -E "ANR in|Force finishing|has died" | grep -i launcher | tail -20
+echo "===== END CRASH LOG ====="
