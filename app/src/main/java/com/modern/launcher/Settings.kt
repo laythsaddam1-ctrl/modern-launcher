@@ -1,5 +1,8 @@
 package com.modern.launcher
 
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -114,6 +117,34 @@ private fun LinkRow(title: String, subtitle: String, onClick: () -> Unit) {
     }
 }
 
+private fun open(activity: AppCompatActivity, intent: Intent) {
+    runCatching { activity.startActivity(intent) }
+        .onFailure { Toast.makeText(activity, "غير متوفر على هذا الجهاز", Toast.LENGTH_SHORT).show() }
+}
+
+@Composable
+private fun Chips(names: List<String>, selected: Int, onPick: (Int) -> Unit) {
+    Row(
+        Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        names.forEachIndexed { i, name ->
+            FilterChip(selected = selected == i, onClick = { onPick(i) }, label = { Text(name) })
+        }
+    }
+}
+
+@Composable
+private fun Toggle(text: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(text, modifier = Modifier.weight(1f), fontSize = 15.sp)
+        Switch(checked = checked, onCheckedChange = onChange)
+    }
+}
+
 @Composable
 fun SettingsScreen(vm: LauncherViewModel) {
     val activity = LocalContext.current as AppCompatActivity
@@ -140,6 +171,21 @@ fun SettingsScreen(vm: LauncherViewModel) {
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
             ) {
+                // ---- clock ----
+                SectionTitle("شكل الساعة")
+                Chips(ClockStyleNames, vm.clockStyle) { vm.updateClockStyle(it) }
+                Spacer(Modifier.height(12.dp))
+                ClockBlock(vm.clockStyle)
+
+                // ---- glass ----
+                SectionTitle("الشفافية (مثل الآيفون)")
+                Label("كثافة الزجاج: ${(vm.glass * 100).toInt()}%")
+                Slider(
+                    value = vm.glass,
+                    onValueChange = { vm.updateGlass(it) },
+                    valueRange = 0.05f..0.85f
+                )
+
                 // ---- appearance ----
                 SectionTitle("المظهر")
                 Label("وضع الألوان")
@@ -187,7 +233,7 @@ fun SettingsScreen(vm: LauncherViewModel) {
                 Slider(
                     value = vm.iconSize.toFloat(),
                     onValueChange = { vm.updateIconSize(it.toInt()) },
-                    valueRange = 44f..68f
+                    valueRange = 40f..80f
                 )
                 Row(
                     Modifier
@@ -207,6 +253,21 @@ fun SettingsScreen(vm: LauncherViewModel) {
                     Switch(checked = vm.showLabels, onCheckedChange = { vm.updateShowLabels(it) })
                 }
 
+                Label("حزمة أيقونات من تطبيق خارجي")
+                val packs = listOf(IconPackInfo("", "الأصلية")) + vm.iconPacks
+                Chips(packs.map { it.label }, packs.indexOfFirst { it.pkg == vm.iconPack }) {
+                    vm.updateIconPack(packs[it].pkg)
+                }
+                LinkRow("تنزيل حزم أيقونات", "يفتح متجر Play. بعد التثبيت ارجع هنا واخترها.") {
+                    open(activity, Intent(Intent.ACTION_VIEW, Uri.parse("market://search?q=icon+pack")))
+                }
+
+                // ---- drawer ----
+                SectionTitle("قائمة التطبيقات")
+                Label("حركة التقليب بين الصفحات")
+                Chips(DrawerEffectNames, vm.drawerEffect) { vm.updateDrawerEffect(it) }
+                Toggle("إظهار الأكثر استخدامًا", vm.showFrequent) { vm.updateShowFrequent(it) }
+
                 // ---- home ----
                 SectionTitle("الشاشة الرئيسية")
                 Label("عدد الأعمدة")
@@ -220,6 +281,19 @@ fun SettingsScreen(vm: LauncherViewModel) {
                     }
                 }
 
+                LinkRow("ترتيب وبعثرة التطبيقات", "أشكال جاهزة أو سحب حر لأي مكان.") {
+                    vm.startArranging()
+                }
+                Toggle("السحب للأسفل يفتح الإشعارات", vm.swipeNotifications) {
+                    vm.updateSwipeNotifications(it)
+                }
+                LinkRow("تغيير الخلفية", "اختيار خلفية الهاتف.") {
+                    open(activity, Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), "الخلفية"))
+                }
+                LinkRow("تعيين كلانشر افتراضي", "حتى يفتح عند ضغط زر الرئيسية.") {
+                    open(activity, Intent(android.provider.Settings.ACTION_HOME_SETTINGS))
+                }
+
                 // ---- privacy ----
                 SectionTitle("الحماية والخصوصية")
                 LinkRow(
@@ -227,7 +301,7 @@ fun SettingsScreen(vm: LauncherViewModel) {
                     "${vm.locked.size.toString().ar()} تطبيق مقفل. اضغط لاختيار التطبيقات."
                 ) { vm.lockPageOpen = true }
                 LinkRow(
-                    "التطبيقات المخفية",
+                    "إخفاء التطبيقات",
                     "${vm.hidden.size.toString().ar()} تطبيق مخفي."
                 ) { vm.openHidden(activity) }
                 Spacer(Modifier.height(24.dp))

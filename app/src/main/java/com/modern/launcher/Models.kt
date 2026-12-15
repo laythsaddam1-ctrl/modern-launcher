@@ -7,7 +7,9 @@ data class AppItem(
     val pkg: String,
     val label: String,
     val component: ComponentName,
-    val icon: ImageBitmap
+    val icon: ImageBitmap,
+    /** True when the icon comes from an icon pack, which has its own shape. */
+    val packed: Boolean = false
 )
 
 data class FolderItem(

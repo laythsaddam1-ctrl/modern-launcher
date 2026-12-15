@@ -33,7 +33,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -43,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -75,7 +75,7 @@ fun AppIconView(app: AppItem, locked: Boolean) {
             contentDescription = null,
             modifier = Modifier
                 .fillMaxSize()
-                .clip(style.shape)
+                .clip(if (app.packed) RectangleShape else style.shape)
         )
         if (locked) {
             LockBadge(
@@ -222,11 +222,7 @@ fun FolderCell(entry: HomeEntry.Folder, vm: LauncherViewModel) {
                 .padding(vertical = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Surface(
-                shape = style.shape,
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
-                modifier = Modifier.size(style.size)
-            ) {
+            Box(Modifier.size(style.size).glass(style.shape)) {
                 Column(
                     Modifier.padding(7.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)

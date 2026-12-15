@@ -12,13 +12,14 @@ data class IconStyle(val shape: Shape, val size: Dp, val labels: Boolean)
 
 val LocalIconStyle = compositionLocalOf { IconStyle(RoundedCornerShape(33), 56.dp, true) }
 
-val IconShapeNames = listOf("دائرة", "مربع مدور", "مربع", "قطرة")
+val IconShapeNames = listOf("دائرة", "مربع مدور", "مربع", "قطرة", "آيفون")
 
 fun shapeFor(index: Int): Shape = when (index) {
     0 -> CircleShape
     1 -> RoundedCornerShape(33)
     2 -> RoundedCornerShape(12)
-    else -> RoundedCornerShape(50, 50, 12, 50)
+    3 -> RoundedCornerShape(50, 50, 12, 50)
+    else -> RoundedCornerShape(23)
 }
 
 /** Accent colors offered in Settings. Index 0 means "system / wallpaper colors". */

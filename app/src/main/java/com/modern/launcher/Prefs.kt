@@ -71,7 +71,7 @@ class Prefs(context: Context) {
         set(value) { sp.edit().putInt("accent", value).apply() }
 
     var iconShape: Int
-        get() = sp.getInt("iconShape", 1)
+        get() = sp.getInt("iconShape", 4)
         set(value) { sp.edit().putInt("iconShape", value).apply() }
 
     var iconSize: Int
@@ -81,6 +81,56 @@ class Prefs(context: Context) {
     var showLabels: Boolean
         get() = sp.getBoolean("showLabels", true)
         set(value) { sp.edit().putBoolean("showLabels", value).apply() }
+
+    var clockStyle: Int
+        get() = sp.getInt("clockStyle", 0)
+        set(value) { sp.edit().putInt("clockStyle", value).apply() }
+
+    var drawerEffect: Int
+        get() = sp.getInt("drawerEffect", 3)
+        set(value) { sp.edit().putInt("drawerEffect", value).apply() }
+
+    var glass: Float
+        get() = sp.getFloat("glass", 0.35f)
+        set(value) { sp.edit().putFloat("glass", value).apply() }
+
+    var iconPack: String
+        get() = sp.getString("iconPack", "")!!
+        set(value) { sp.edit().putString("iconPack", value).apply() }
+
+    var freeLayout: Boolean
+        get() = sp.getBoolean("freeLayout", false)
+        set(value) { sp.edit().putBoolean("freeLayout", value).apply() }
+
+    var swipeNotifications: Boolean
+        get() = sp.getBoolean("swipeNotifications", true)
+        set(value) { sp.edit().putBoolean("swipeNotifications", value).apply() }
+
+    var showFrequent: Boolean
+        get() = sp.getBoolean("showFrequent", true)
+        set(value) { sp.edit().putBoolean("showFrequent", value).apply() }
+
+    var spots: Map<String, Spot>
+        get() = sp.getString("spots", "")!!.split("\n").mapNotNull { line ->
+            val p = line.split("\t")
+            val x = p.getOrNull(1)?.toFloatOrNull()
+            val y = p.getOrNull(2)?.toFloatOrNull()
+            if (x == null || y == null) null else p[0] to Spot(x, y)
+        }.toMap()
+        set(value) {
+            val text = value.entries.joinToString("\n") { "${it.key}\t${it.value.x}\t${it.value.y}" }
+            sp.edit().putString("spots", text).apply()
+        }
+
+    var launches: Map<String, Int>
+        get() = sp.getString("launches", "")!!.split("\n").mapNotNull { line ->
+            val p = line.split("\t")
+            p.getOrNull(1)?.toIntOrNull()?.let { p[0] to it }
+        }.toMap()
+        set(value) {
+            val text = value.entries.joinToString("\n") { "${it.key}\t${it.value}" }
+            sp.edit().putString("launches", text).apply()
+        }
 
     var columns: Int
         get() = sp.getInt("columns", 4)

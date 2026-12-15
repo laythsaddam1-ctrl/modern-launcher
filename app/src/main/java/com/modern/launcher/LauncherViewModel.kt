@@ -54,7 +54,19 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     var showLabels by mutableStateOf(prefs.showLabels); private set
     var columns by mutableStateOf(prefs.columns); private set
 
+    var clockStyle by mutableStateOf(prefs.clockStyle); private set
+    var drawerEffect by mutableStateOf(prefs.drawerEffect); private set
+    var glass by mutableStateOf(prefs.glass); private set
+    var iconPack by mutableStateOf(prefs.iconPack); private set
+    var iconPacks by mutableStateOf<List<IconPackInfo>>(emptyList()); private set
+    var freeLayout by mutableStateOf(prefs.freeLayout); private set
+    var spots by mutableStateOf(prefs.spots); private set
+    var launches by mutableStateOf(prefs.launches); private set
+    var swipeNotifications by mutableStateOf(prefs.swipeNotifications); private set
+    var showFrequent by mutableStateOf(prefs.showFrequent); private set
+
     // ---- UI state ---------------------------------------------------------
+    var arranging by mutableStateOf(false)
     var settingsOpen by mutableStateOf(false)
     var lockPageOpen by mutableStateOf(false)
     var drawerOpen by mutableStateOf(false)
@@ -65,6 +77,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     // ---- derived ----------------------------------------------------------
     val visibleApps: List<AppItem> get() = apps.filter { it.pkg !in hidden }
     val hiddenApps: List<AppItem> get() = apps.filter { it.pkg in hidden }
+
+    val frequentApps: List<AppItem>
+        get() = visibleApps
+            .filter { (launches[it.pkg] ?: 0) > 0 }
+            .sortedByDescending { launches[it.pkg] }
+            .take(5)
 
     val dockApps: List<AppItem>
         get() {
@@ -114,14 +132,20 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             val pm = ctx.packageManager
             val query = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
             val collator = Collator.getInstance(Locale("ar"))
+            val packName = iconPack
+            val pack = if (packName.isEmpty()) null else IconPack.load(ctx, packName)
+            val packs = installedIconPacks(ctx)
             val list = pm.queryIntentActivities(query, 0)
                 .filter { it.activityInfo.packageName != ctx.packageName }
                 .map { ri ->
+                    val component = ComponentName(ri.activityInfo.packageName, ri.activityInfo.name)
+                    val custom = pack?.icon(component)
                     AppItem(
                         pkg = ri.activityInfo.packageName,
                         label = ri.loadLabel(pm).toString(),
-                        component = ComponentName(ri.activityInfo.packageName, ri.activityInfo.name),
-                        icon = renderIcon(ri.loadIcon(pm)).asImageBitmap()
+                        component = component,
+                        icon = (custom?.toBitmap(192, 192) ?: renderIcon(ri.loadIcon(pm))).asImageBitmap(),
+                        packed = custom != null
                     )
                 }
                 .distinctBy { it.pkg }
@@ -130,6 +154,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             val dock = resolveDock(pm).filter { p -> list.any { it.pkg == p } }
 
             apps = list
+            iconPacks = packs
             dockPkgs = dock
 
             if (prefs.homeRaw == null) {
@@ -178,6 +203,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     // ---- actions ----------------------------------------------------------
     fun openApp(activity: AppCompatActivity, app: AppItem) {
         val go = {
+            launches = launches + (app.pkg to (launches[app.pkg] ?: 0) + 1)
+            prefs.launches = launches
             activity.startActivity(
                 Intent(Intent.ACTION_MAIN)
                     .addCategory(Intent.CATEGORY_LAUNCHER)
@@ -290,6 +317,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun goHome() {
+        arranging = false
         settingsOpen = false
         lockPageOpen = false
         drawerOpen = false
@@ -297,6 +325,52 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         openFolderId = null
         folderTarget = null
     }
+
+    // ---- home arrangement -------------------------------------------------
+    fun applyPreset(preset: Int) {
+        val keys = homeEntries.map { it.key }
+        spots = keys.zip(presetSpots(preset, keys.size)).toMap()
+        prefs.spots = spots
+        setFree(true)
+    }
+
+    fun moveSpot(key: String, spot: Spot) {
+        spots = spots + (key to spot)
+        prefs.spots = spots
+    }
+
+    /** Swaps icons around randomly: the order in a grid, the places in a free shape. */
+    fun shuffleHome() {
+        if (freeLayout && spots.isNotEmpty()) {
+            val keys = homeEntries.map { it.key }.filter { it in spots }
+            spots = spots + keys.zip(keys.map { spots.getValue(it) }.shuffled()).toMap()
+            prefs.spots = spots
+        } else {
+            home = home.shuffled()
+            prefs.saveHome(home)
+        }
+    }
+
+    fun useGrid() = setFree(false)
+
+    private fun setFree(value: Boolean) {
+        freeLayout = value
+        prefs.freeLayout = value
+    }
+
+    /** Dragging in arrange mode starts from the current places, so switch to free first. */
+    fun startArranging() {
+        goHome()
+        setFree(true)
+        arranging = true
+    }
+
+    fun updateClockStyle(v: Int) { clockStyle = v; prefs.clockStyle = v }
+    fun updateDrawerEffect(v: Int) { drawerEffect = v; prefs.drawerEffect = v }
+    fun updateGlass(v: Float) { glass = v; prefs.glass = v }
+    fun updateIconPack(v: String) { iconPack = v; prefs.iconPack = v; reload() }
+    fun updateSwipeNotifications(v: Boolean) { swipeNotifications = v; prefs.swipeNotifications = v }
+    fun updateShowFrequent(v: Boolean) { showFrequent = v; prefs.showFrequent = v }
 
     fun updateThemeMode(v: Int) { themeMode = v; prefs.themeMode = v }
     fun updateAccent(v: Int) { accent = v; prefs.accent = v }
