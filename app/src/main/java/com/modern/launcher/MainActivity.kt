@@ -11,6 +11,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -29,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -118,7 +120,10 @@ private fun LauncherContent(vm: LauncherViewModel) {
                 )
             }
     ) {
-        HomeScreen(vm)
+        val homeAlpha by animateFloatAsState(if (vm.drawerOpen) 0f else 1f, label = "home")
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = homeAlpha }) {
+            HomeScreen(vm)
+        }
 
         AnimatedVisibility(
             visible = vm.drawerOpen,

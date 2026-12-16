@@ -48,6 +48,14 @@ adb shell input keyevent KEYCODE_BACK; sleep 2
 tap_desc "ترتيب وبعثرة"; tap_desc "قلب"; alive arrange; shot 4-heart
 tap_desc "تم ✓"; alive done
 
+# A higher density gives several drawer pages, to see the page effect halfway.
+adb shell wm density 600; sleep 4
+adb shell am force-stop $PKG; adb shell am start -W -n $ACT >/dev/null; sleep 8
+adb shell input swipe 540 1700 540 500 200; sleep 4; shot 5-pages
+adb shell input swipe 200 1200 900 1200 8000 & sleep 4; shot 6-flip; wait
+sleep 2; alive pages
+adb shell wm density reset
+
 echo "===== CRASH LOG ====="
 adb logcat -d -b crash | tail -120
 adb logcat -d | grep -E "ANR in|Force finishing|has died" | grep -i launcher | tail -20

@@ -28,6 +28,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -144,6 +145,7 @@ fun FreeHome(vm: LauncherViewModel, modifier: Modifier = Modifier) {
                 }
                 Box(
                     Modifier
+                        .align(AbsoluteAlignment.TopLeft)
                         .absoluteOffset {
                             IntOffset((live.x * rangeX).roundToInt(), (live.y * rangeY).roundToInt())
                         }
