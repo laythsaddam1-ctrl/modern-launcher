@@ -3,6 +3,7 @@ package com.noor.tv;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.*;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Color;
@@ -287,7 +288,9 @@ public class MainActivity extends Activity {
         if (asleep) getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
 
-    private void loadApps() {
+    private static final String[] YOUTUBE = {"com.google.android.youtube.tv", "com.google.android.youtube"};
+
+    private Map<String, ResolveInfo> installed() {
         PackageManager pm = getPackageManager();
         Map<String, ResolveInfo> found = new LinkedHashMap<>();
         for (String category : new String[]{Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER}) {
@@ -297,32 +300,129 @@ public class MainActivity extends Activity {
                 if (!pkg.equals(getPackageName()) && !found.containsKey(pkg)) found.put(pkg, r);
             }
         }
+        return found;
+    }
+
+    /** Until the user chooses, preinstalled system apps are hidden, except the useful ones. */
+    private Set<String> hidden(Map<String, ResolveInfo> found) {
+        Set<String> saved = prefs.getStringSet("hidden", null);
+        if (saved != null) return new HashSet<>(saved);
+        Set<String> result = new HashSet<>();
+        for (Map.Entry<String, ResolveInfo> e : found.entrySet()) {
+            String pkg = e.getKey().toLowerCase(Locale.US);
+            boolean system = (e.getValue().activityInfo.applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) != 0;
+            boolean useful = pkg.contains("youtube") || pkg.contains("vending") || pkg.contains("netflix")
+                    || pkg.contains("file") || pkg.contains("explorer") || pkg.contains("media") || pkg.contains("browser");
+            if (system && !useful) result.add(e.getKey());
+        }
+        return result;
+    }
+
+    private void loadApps() {
+        PackageManager pm = getPackageManager();
+        Map<String, ResolveInfo> found = installed();
+        Set<String> hidden = hidden(found);
         View focused = apps.getFocusedChild();
         int index = focused == null ? 0 : apps.indexOfChild(focused);
         apps.removeAllViews();
-        for (ResolveInfo r : found.values()) {
-            LinearLayout card = new LinearLayout(this);
-            card.setOrientation(LinearLayout.VERTICAL);
-            card.setGravity(Gravity.CENTER);
-            focusable(card);
-            ImageView icon = new ImageView(this);
-            Drawable image = r.loadIcon(pm);
-            icon.setImageDrawable(image);
-            card.addView(icon, new LinearLayout.LayoutParams(dp(48), dp(48)));
-            TextView name = text(12, Color.WHITE);
-            name.setText(r.loadLabel(pm));
-            name.setSingleLine(true);
-            name.setGravity(Gravity.CENTER);
-            card.addView(name, new LinearLayout.LayoutParams(dp(100), -2));
-            Intent launch = new Intent(Intent.ACTION_MAIN)
-                    .setClassName(r.activityInfo.packageName, r.activityInfo.name)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            card.setOnClickListener(v -> open(launch));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(120), dp(90));
-            lp.setMargins(dp(6), 0, dp(6), 0);
-            apps.addView(card, lp);
+
+        String youtube = null;
+        for (String pkg : YOUTUBE) if (found.containsKey(pkg)) { youtube = pkg; break; }
+        if (youtube != null) apps.addView(youtubeCard(found.get(youtube)));
+
+        for (Map.Entry<String, ResolveInfo> e : found.entrySet()) {
+            if (e.getKey().equals(youtube) || hidden.contains(e.getKey())) continue;
+            ResolveInfo r = e.getValue();
+            LinearLayout card = card(150);
+            Drawable banner = r.activityInfo.loadBanner(pm);
+            ImageView image = new ImageView(this);
+            if (banner != null) {
+                image.setImageDrawable(banner);
+                image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                card.addView(image, new LinearLayout.LayoutParams(dp(138), dp(78)));
+            } else {
+                image.setImageDrawable(r.loadIcon(pm));
+                card.addView(image, new LinearLayout.LayoutParams(dp(46), dp(46)));
+                card.addView(label(r.loadLabel(pm), 13));
+            }
+            card.setContentDescription(r.loadLabel(pm));
+            card.setOnClickListener(v -> open(launch(r)));
+            card.setOnLongClickListener(v -> { confirmHide(e.getKey(), r.loadLabel(pm)); return true; });
+            apps.addView(card);
         }
-        if (apps.getChildCount() > 0) apps.getChildAt(Math.min(index, apps.getChildCount() - 1)).requestFocus();
+        if (apps.getChildCount() > 0) apps.getChildAt(Math.max(0, Math.min(index, apps.getChildCount() - 1))).requestFocus();
+    }
+
+    private Intent launch(ResolveInfo r) {
+        return new Intent(Intent.ACTION_MAIN)
+                .setClassName(r.activityInfo.packageName, r.activityInfo.name)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    }
+
+    private LinearLayout card(int width) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setGravity(Gravity.CENTER);
+        focusable(card);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(width), dp(92));
+        lp.setMargins(dp(8), 0, dp(8), 0);
+        card.setLayoutParams(lp);
+        return card;
+    }
+
+    private TextView label(CharSequence value, int sp) {
+        TextView t = text(sp, Color.WHITE);
+        t.setText(value);
+        t.setSingleLine(true);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(dp(8), dp(4), dp(8), 0);
+        return t;
+    }
+
+    /** Large red shortcut, always first. */
+    private View youtubeCard(ResolveInfo r) {
+        LinearLayout card = card(190);
+        GradientDrawable red = shape(0xFFCC0000, Color.TRANSPARENT);
+        card.setBackground(red);
+        card.setOnFocusChangeListener((view, on) -> {
+            view.setBackground(shape(0xFFCC0000, on ? GOLD : Color.TRANSPARENT));
+            view.animate().scaleX(on ? 1.08f : 1f).scaleY(on ? 1.08f : 1f).setDuration(120).start();
+        });
+        card.addView(label("▶  YouTube", 24));
+        card.setOnClickListener(v -> open(launch(r)));
+        return card;
+    }
+
+    private void confirmHide(String pkg, CharSequence name) {
+        new AlertDialog.Builder(this).setTitle("إخفاء " + name + "؟")
+                .setPositiveButton("إخفاء", (d, w) -> {
+                    Set<String> set = hidden(installed());
+                    set.add(pkg);
+                    prefs.edit().putStringSet("hidden", set).apply();
+                    loadApps();
+                })
+                .setNegativeButton("إلغاء", null).show();
+    }
+
+    private void chooseApps() {
+        Map<String, ResolveInfo> found = installed();
+        Set<String> hidden = hidden(found);
+        List<String> packages = new ArrayList<>(found.keySet());
+        CharSequence[] names = new CharSequence[packages.size()];
+        boolean[] visible = new boolean[packages.size()];
+        for (int i = 0; i < packages.size(); i++) {
+            names[i] = found.get(packages.get(i)).loadLabel(getPackageManager());
+            visible[i] = !hidden.contains(packages.get(i));
+        }
+        new AlertDialog.Builder(this).setTitle("التطبيقات الظاهرة")
+                .setMultiChoiceItems(names, visible, (d, i, on) -> visible[i] = on)
+                .setPositiveButton("حفظ", (d, w) -> {
+                    Set<String> set = new HashSet<>();
+                    for (int i = 0; i < packages.size(); i++) if (!visible[i]) set.add(packages.get(i));
+                    prefs.edit().putStringSet("hidden", set).apply();
+                    loadApps();
+                })
+                .setNegativeButton("إلغاء", null).show();
     }
 
     private void open(Intent i) {
@@ -345,10 +445,11 @@ public class MainActivity extends Activity {
     }
 
     private void openOptions() {
-        String[] items = {"المدينة", "طريقة حساب المواقيت", "تعديل التاريخ الهجري"};
+        String[] items = {"المدينة", "طريقة حساب المواقيت", "تعديل التاريخ الهجري", "إظهار وإخفاء التطبيقات"};
         new AlertDialog.Builder(this).setItems(items, (d, which) -> {
             if (which == 0) choose("المدينة", CITIES, "city", 0);
             else if (which == 1) choose("طريقة الحساب", Prayer.METHOD_NAMES, "method", 0);
+            else if (which == 3) chooseApps();
             else choose("التاريخ الهجري", new String[]{"ناقص يوم", "بدون تعديل", "زائد يوم"}, "hijri", -1);
         }).show();
     }
