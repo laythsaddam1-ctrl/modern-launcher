@@ -1,7 +1,8 @@
-name: Build APK
+name: Build TV APK
 
 on:
   push:
+    branches: [tv-noor]
   workflow_dispatch:
 
 permissions:
@@ -12,28 +13,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
-
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.7
-
-      - name: Build debug APK
-        run: gradle :app:assembleDebug --no-daemon --stacktrace
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: launcher-apk
-          path: app/build/outputs/apk/debug/*.apk
-
-      - name: Publish APK as a release
+      - run: gradle :tv:assembleDebug --no-daemon --stacktrace
+      - name: Publish APK as a release (separate from the phone launcher release)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk Launcher.apk
-          gh release delete latest --yes --cleanup-tag || true
-          gh release create latest Launcher.apk --title "Launcher" --notes "Direct-install APK (Android 11+)." --target "${{ github.sha }}"
+          cp tv/build/outputs/apk/debug/tv-debug.apk Noor-TV.apk
+          gh release delete tv-latest --yes --cleanup-tag || true
+          gh release create tv-latest Noor-TV.apk --title "Noor TV" --notes "Android TV home screen" --latest=false --target "${{ github.sha }}"

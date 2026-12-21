@@ -15,3 +15,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "ModernLauncher"
 include(":app")
+
+include(":tv")
