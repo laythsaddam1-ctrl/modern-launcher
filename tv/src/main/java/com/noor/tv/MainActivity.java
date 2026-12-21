@@ -28,13 +28,21 @@ public class MainActivity extends Activity {
         "«تبسُّمك في وجه أخيك لك صدقة» — رواه الترمذي",
         "«الطُّهور شطر الإيمان» — رواه مسلم",
         "«من لا يشكر الناس لا يشكر الله» — رواه الترمذي"};
+    private static final String[] DUAS = {
+        "﴿رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ﴾",
+        "﴿رَبِّ اشْرَحْ لِي صَدْرِي ۝ وَيَسِّرْ لِي أَمْرِي﴾",
+        "اللهم إنك عفوٌّ تحب العفو فاعفُ عني",
+        "يا مقلِّب القلوب ثبِّت قلبي على دينك",
+        "اللهم إني أسألك الهدى والتقى والعفاف والغنى"};
     private static final int GOLD = 0xFFF2C76B, CARD = 0x55000000;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final TextView[] prayerViews = new TextView[6];
     private SharedPreferences prefs;
     private SkyView sky, quietSky;
-    private TextView clock, date, countdown, hadith, quietClock;
+    private TextView clock, date, countdown, hadith, quietClock, quietDate, quietPrayer, quietDua;
+    private AnalogClock quietAnalog;
+    private LinearLayout quietPanel;
     private LinearLayout apps, main;
     private FrameLayout root, quiet;
     private Button quietButton;
@@ -83,6 +91,15 @@ public class MainActivity extends Activity {
         TextView t = new TextView(this);
         t.setTextSize(sp);
         t.setTextColor(color);
+        return t;
+    }
+
+    private TextView centered(int sp, int color) {
+        TextView t = text(sp, color);
+        t.setGravity(Gravity.CENTER);
+        t.setShadowLayer(dp(4), 0, dp(1), 0xCC000000);
+        t.setPadding(0, dp(6), 0, 0);
+        quietPanel.addView(t, new LinearLayout.LayoutParams(-1, -2));
         return t;
     }
 
@@ -186,9 +203,17 @@ public class MainActivity extends Activity {
         quiet = new FrameLayout(this);
         quietSky = new SkyView(this);
         quiet.addView(quietSky);
-        quietClock = text(72, Color.WHITE);
-        quietClock.setGravity(Gravity.CENTER);
-        quiet.addView(quietClock);
+        quietPanel = new LinearLayout(this);
+        quietPanel.setOrientation(LinearLayout.VERTICAL);
+        quietPanel.setGravity(Gravity.CENTER);
+        quietPanel.setPadding(dp(40), dp(16), dp(40), dp(16));
+        quietAnalog = new AnalogClock(this);
+        quietPanel.addView(quietAnalog, new LinearLayout.LayoutParams(dp(220), dp(220)));
+        quietClock = centered(34, Color.WHITE);
+        quietDate = centered(17, 0xEEFFFFFF);
+        quietPrayer = centered(20, GOLD);
+        quietDua = centered(22, Color.WHITE);
+        quiet.addView(quietPanel);
         quiet.setFocusable(true);
         quiet.setClickable(true);
         quiet.setOnClickListener(v -> closeQuiet());
@@ -247,7 +272,16 @@ public class MainActivity extends Activity {
         quietSky.set(phase, hm == 8);
 
         boolean asleep = sleepAt > 0 && SystemClock.elapsedRealtime() >= sleepAt;
-        quietClock.setText(asleep ? "" : clockText);
+        quietClock.setText(clockText);
+        quietDate.setText(day.format(now.getTime()) + "\n" + hd + " " + HIJRI[hm] + " "
+                + h.get(android.icu.util.Calendar.YEAR) + " هـ");
+        int at = t[shown];
+        int at12 = (at / 60) % 12;
+        quietPrayer.setText("الصلاة التالية: " + PRAYERS[shown] + " " + String.format(Locale.US, "%d:%02d", at12 == 0 ? 12 : at12, at % 60)
+                + "  •  " + countdown.getText().toString().substring(countdown.getText().toString().indexOf("بعد")));
+        quietDua.setText(DUAS[now.get(Calendar.MINUTE) % DUAS.length]);
+        quietAnalog.set(now.get(Calendar.HOUR), now.get(Calendar.MINUTE), now.get(Calendar.SECOND));
+        quietPanel.setVisibility(asleep ? View.INVISIBLE : View.VISIBLE);
         quietSky.setVisibility(asleep ? View.INVISIBLE : View.VISIBLE);
         quiet.setBackgroundColor(Color.BLACK);
         if (asleep) getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);

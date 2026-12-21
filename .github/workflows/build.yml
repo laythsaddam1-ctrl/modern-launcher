@@ -20,6 +20,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.7
+      - name: Keep one signing key so updates install over the old version
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: noor-tv-debug-keystore
       - run: gradle :tv:assembleDebug --no-daemon --stacktrace
       - name: Publish APK as a release (separate from the phone launcher release)
         env:
